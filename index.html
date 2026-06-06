@@ -1,0 +1,1536 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IKS Health AI Agent</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        background: #f0f2f4;
+        min-height: 100vh;
+      }
+      .demo-notice {
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 10px 20px;
+        font-size: 13px;
+        color: #555;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        white-space: nowrap;
+        z-index: 9999;
+      }
+      .demo-notice strong {
+        color: #0f6e56;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="demo-notice">
+      <strong>IKS Health AI Agent</strong> — Click the green button at
+      bottom-right to chat
+    </div>
+
+    <style>
+      /* ========== FAB BUTTON ========== */
+      #iks-fab {
+        position: fixed;
+        bottom: 28px;
+        right: 28px;
+        width: 62px;
+        height: 62px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #0f6e56 0%, #1d9e75 100%);
+        border: none;
+        cursor: pointer;
+        box-shadow: 0 4px 24px rgba(15, 110, 86, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 99998;
+        transition:
+          transform 0.2s,
+          box-shadow 0.2s;
+      }
+      #iks-fab:hover {
+        transform: scale(1.08);
+        box-shadow: 0 6px 32px rgba(15, 110, 86, 0.6);
+      }
+      #iks-fab:active {
+        transform: scale(0.95);
+      }
+
+      /* ========== CHAT WINDOW ========== */
+      #iks-window {
+        position: fixed;
+        bottom: 108px;
+        right: 28px;
+        width: 400px;
+        max-width: calc(100vw - 32px);
+        height: 600px;
+        max-height: calc(100vh - 130px);
+        background: #fff;
+        border-radius: 20px;
+        box-shadow:
+          0 8px 48px rgba(0, 0, 0, 0.18),
+          0 2px 12px rgba(0, 0, 0, 0.08);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        z-index: 99997;
+        transform: scale(0.85) translateY(16px);
+        opacity: 0;
+        pointer-events: none;
+        transition:
+          transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+          opacity 0.22s ease;
+        font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+      }
+      #iks-window.open {
+        transform: scale(1) translateY(0);
+        opacity: 1;
+        pointer-events: all;
+      }
+
+      /* ========== HEADER ========== */
+      .iks-header {
+        background: linear-gradient(
+          135deg,
+          #0a5c47 0%,
+          #0f6e56 60%,
+          #1d9e75 100%
+        );
+        padding: 14px 16px 12px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-shrink: 0;
+      }
+      .iks-header-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.18);
+        border: 1.5px solid rgba(255, 255, 255, 0.35);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .iks-header-info {
+        flex: 1;
+      }
+      .iks-header-info h3 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+        color: white;
+        letter-spacing: -0.2px;
+      }
+      .iks-header-info p {
+        margin: 3px 0 0;
+        font-size: 11.5px;
+        color: rgba(255, 255, 255, 0.78);
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .iks-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #9fe1cb;
+        animation: blink 2.5s infinite;
+        flex-shrink: 0;
+      }
+      @keyframes blink {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.4;
+        }
+      }
+
+      .iks-header-actions {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .iks-hdr-btn {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.15);
+        border: none;
+        cursor: pointer;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.15s;
+        flex-shrink: 0;
+      }
+      .iks-hdr-btn:hover {
+        background: rgba(255, 255, 255, 0.28);
+      }
+      .iks-hdr-btn.active-tts {
+        background: rgba(255, 255, 255, 0.35);
+      }
+
+      /* ========== VOICE MODE OVERLAY ========== */
+      #iks-voice-overlay {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #0a5c47, #0f6e56, #1d9e75);
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        gap: 20px;
+      }
+      #iks-voice-overlay.show {
+        display: flex;
+      }
+
+      .iks-voice-rings {
+        position: relative;
+        width: 110px;
+        height: 110px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .iks-ring {
+        position: absolute;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+      }
+      .iks-ring.r1 {
+        width: 110px;
+        height: 110px;
+      }
+      .iks-ring.r2 {
+        width: 80px;
+        height: 80px;
+      }
+      .iks-ring.r3 {
+        width: 55px;
+        height: 55px;
+      }
+      .iks-ring.pulse {
+        animation: ring-pulse 1.5s ease-in-out infinite;
+      }
+      .iks-ring.r2.pulse {
+        animation-delay: 0.2s;
+      }
+      .iks-ring.r3.pulse {
+        animation-delay: 0.4s;
+      }
+      @keyframes ring-pulse {
+        0%,
+        100% {
+          transform: scale(1);
+          opacity: 0.6;
+        }
+        50% {
+          transform: scale(1.12);
+          opacity: 1;
+        }
+      }
+
+      .iks-voice-mic-btn {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: white;
+        border: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        transition: transform 0.15s;
+        position: relative;
+        z-index: 1;
+      }
+      .iks-voice-mic-btn:hover {
+        transform: scale(1.06);
+      }
+      .iks-voice-mic-btn.recording {
+        background: #fee2e2;
+        animation: mic-pulse 1s ease-in-out infinite;
+      }
+      @keyframes mic-pulse {
+        0%,
+        100% {
+          box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.3);
+        }
+        50% {
+          box-shadow: 0 0 0 12px rgba(220, 38, 38, 0);
+        }
+      }
+
+      .iks-voice-label {
+        color: white;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .iks-voice-sublabel {
+        color: rgba(255, 255, 255, 0.75);
+        font-size: 12.5px;
+        text-align: center;
+        padding: 0 20px;
+        min-height: 18px;
+      }
+
+      .iks-waveform {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        height: 36px;
+      }
+      .iks-wave-bar {
+        width: 4px;
+        border-radius: 2px;
+        background: rgba(255, 255, 255, 0.7);
+        height: 8px;
+        transition: height 0.1s;
+      }
+      .iks-wave-bar.anim {
+        animation: wave 0.8s ease-in-out infinite;
+      }
+      .iks-wave-bar:nth-child(2).anim {
+        animation-delay: 0.1s;
+      }
+      .iks-wave-bar:nth-child(3).anim {
+        animation-delay: 0.2s;
+      }
+      .iks-wave-bar:nth-child(4).anim {
+        animation-delay: 0.3s;
+      }
+      .iks-wave-bar:nth-child(5).anim {
+        animation-delay: 0.15s;
+      }
+      .iks-wave-bar:nth-child(6).anim {
+        animation-delay: 0.25s;
+      }
+      .iks-wave-bar:nth-child(7).anim {
+        animation-delay: 0.05s;
+      }
+      @keyframes wave {
+        0%,
+        100% {
+          height: 6px;
+        }
+        50% {
+          height: 28px;
+        }
+      }
+
+      .iks-voice-close {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.15);
+        border: none;
+        cursor: pointer;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .iks-voice-close:hover {
+        background: rgba(255, 255, 255, 0.28);
+      }
+
+      /* ========== MESSAGES ========== */
+      .iks-messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 14px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        background: #f5f7fa;
+        scroll-behavior: smooth;
+      }
+      .iks-messages::-webkit-scrollbar {
+        width: 4px;
+      }
+      .iks-messages::-webkit-scrollbar-thumb {
+        background: #c8d0da;
+        border-radius: 2px;
+      }
+
+      .iks-msg {
+        display: flex;
+        gap: 8px;
+        align-items: flex-end;
+        animation: fadein 0.22s ease;
+      }
+      @keyframes fadein {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .iks-msg.user {
+        flex-direction: row-reverse;
+      }
+
+      .iks-avatar {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        font-weight: 700;
+        flex-shrink: 0;
+        margin-bottom: 18px;
+      }
+      .iks-avatar.bot {
+        background: #e1f5ee;
+        color: #0f6e56;
+        border: 1px solid #9fe1cb;
+      }
+      .iks-avatar.usr {
+        background: #dbeafe;
+        color: #1e40af;
+        border: 1px solid #bfdbfe;
+      }
+
+      .iks-wrap {
+        display: flex;
+        flex-direction: column;
+        max-width: 84%;
+      }
+      .iks-msg.user .iks-wrap {
+        align-items: flex-end;
+      }
+
+      .iks-bubble {
+        padding: 11px 14px;
+        border-radius: 14px;
+        font-size: 13.5px;
+        line-height: 1.65;
+        word-break: break-word;
+      }
+      .iks-msg.bot .iks-bubble {
+        background: white;
+        color: #1a202c;
+        border-radius: 4px 14px 14px 14px;
+        box-shadow:
+          0 2px 8px rgba(0, 0, 0, 0.07),
+          0 1px 2px rgba(0, 0, 0, 0.05);
+        border: 0.5px solid #e2e8f0;
+      }
+      .iks-msg.user .iks-bubble {
+        background: linear-gradient(135deg, #0f6e56, #1d9e75);
+        color: white;
+        border-radius: 14px 4px 14px 14px;
+        box-shadow: 0 2px 10px rgba(15, 110, 86, 0.3);
+      }
+      .iks-msg.bot .iks-bubble strong,
+      .iks-msg.bot .iks-bubble b {
+        font-weight: 700;
+        color: #0a3d2e;
+      }
+      .iks-msg.bot .iks-bubble a {
+        color: #1a56db;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        font-weight: 500;
+        word-break: break-all;
+      }
+      .iks-msg.bot .iks-bubble a:hover {
+        color: #1e40af;
+      }
+      .iks-msg.bot .iks-bubble p {
+        margin: 0 0 8px 0;
+      }
+      .iks-msg.bot .iks-bubble p:last-child {
+        margin-bottom: 0;
+      }
+      .iks-msg.bot .iks-bubble ul,
+      .iks-msg.bot .iks-bubble ol {
+        margin: 6px 0 6px 16px;
+        padding: 0;
+      }
+      .iks-msg.bot .iks-bubble li {
+        margin-bottom: 4px;
+      }
+      .iks-msg.bot .iks-bubble code {
+        background: #f0f4f8;
+        color: #0f6e56;
+        padding: 1px 5px;
+        border-radius: 4px;
+        font-size: 12.5px;
+        font-family: monospace;
+      }
+
+      /* TTS speak button on bot messages */
+      .iks-speak-btn {
+        background: none;
+        border: none;
+        cursor: pointer;
+        color: #9ba8b4;
+        font-size: 12px;
+        padding: 2px 4px;
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        border-radius: 4px;
+        margin-left: 4px;
+        vertical-align: middle;
+        transition:
+          color 0.15s,
+          background 0.15s;
+      }
+      .iks-speak-btn:hover {
+        color: #0f6e56;
+        background: #e1f5ee;
+      }
+      .iks-speak-btn.speaking {
+        color: #0f6e56;
+        animation: speak-pulse 1s ease-in-out infinite;
+      }
+      @keyframes speak-pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.4;
+        }
+      }
+
+      .iks-msg-actions {
+        display: flex;
+        align-items: center;
+        margin-top: 4px;
+        gap: 4px;
+      }
+      .iks-time {
+        font-size: 10.5px;
+        color: #9ba8b4;
+      }
+      .iks-msg.user .iks-msg-actions {
+        justify-content: flex-end;
+      }
+
+      /* TYPING */
+      .iks-typing {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 12px 14px;
+        background: white;
+        border-radius: 4px 14px 14px 14px;
+        width: fit-content;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
+        border: 0.5px solid #e2e8f0;
+      }
+      .iks-typing span {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #9ba8b4;
+        display: block;
+        animation: bounce 1.1s ease-in-out infinite;
+      }
+      .iks-typing span:nth-child(2) {
+        animation-delay: 0.18s;
+      }
+      .iks-typing span:nth-child(3) {
+        animation-delay: 0.36s;
+      }
+      @keyframes bounce {
+        0%,
+        100% {
+          transform: translateY(0);
+          opacity: 0.5;
+        }
+        50% {
+          transform: translateY(-5px);
+          opacity: 1;
+        }
+      }
+
+      /* CHIPS */
+      .iks-chips {
+        padding: 8px 12px 10px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        background: #f5f7fa;
+        border-top: 1px solid #edf0f3;
+        flex-shrink: 0;
+      }
+      .iks-chip {
+        padding: 5px 12px;
+        font-size: 12px;
+        font-family: inherit;
+        border: 1px solid #b8d4e8;
+        border-radius: 20px;
+        background: white;
+        color: #0f6e56;
+        cursor: pointer;
+        font-weight: 500;
+        transition: all 0.12s;
+        white-space: nowrap;
+      }
+      .iks-chip:hover {
+        background: #e1f5ee;
+        border-color: #0f6e56;
+        transform: translateY(-1px);
+      }
+
+      /* INPUT AREA */
+      .iks-input-area {
+        padding: 10px 12px 12px;
+        background: white;
+        border-top: 1px solid #edf0f3;
+        display: flex;
+        gap: 8px;
+        align-items: flex-end;
+        flex-shrink: 0;
+      }
+      #iks-input {
+        flex: 1;
+        padding: 10px 14px;
+        font-size: 13.5px;
+        font-family: inherit;
+        border: 1.5px solid #e2e8f0;
+        border-radius: 12px;
+        background: #f7f9fb;
+        color: #1a202c;
+        resize: none;
+        outline: none;
+        line-height: 1.45;
+        min-height: 42px;
+        max-height: 110px;
+        box-sizing: border-box;
+        transition:
+          border-color 0.15s,
+          background 0.15s;
+      }
+      #iks-input:focus {
+        border-color: #1d9e75;
+        background: white;
+      }
+      #iks-input::placeholder {
+        color: #a0aab4;
+      }
+
+      .iks-input-btn {
+        width: 42px;
+        height: 42px;
+        border-radius: 11px;
+        border: 1.5px solid #e2e8f0;
+        background: #f7f9fb;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition: all 0.15s;
+        color: #6b7888;
+      }
+      .iks-input-btn:hover {
+        background: #e1f5ee;
+        border-color: #9fe1cb;
+        color: #0f6e56;
+      }
+      .iks-input-btn.mic-active {
+        background: #e1f5ee;
+        border-color: #0f6e56;
+        color: #0f6e56;
+        animation: mic-btn-pulse 1.3s ease-in-out infinite;
+      }
+      @keyframes mic-btn-pulse {
+        0%,
+        100% {
+          box-shadow: 0 0 0 0 rgba(29, 158, 117, 0.2);
+        }
+        50% {
+          box-shadow: 0 0 0 6px rgba(29, 158, 117, 0);
+        }
+      }
+
+      #iks-send {
+        width: 42px;
+        height: 42px;
+        border-radius: 11px;
+        background: linear-gradient(135deg, #0f6e56, #1d9e75);
+        border: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition:
+          opacity 0.15s,
+          transform 0.1s;
+        box-shadow: 0 2px 8px rgba(15, 110, 86, 0.3);
+      }
+      #iks-send:hover {
+        opacity: 0.88;
+      }
+      #iks-send:active {
+        transform: scale(0.93);
+      }
+      #iks-send:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .iks-powered {
+        text-align: center;
+        font-size: 10.5px;
+        color: #b0bac4;
+        padding: 5px 0 10px;
+        background: white;
+        flex-shrink: 0;
+      }
+      .iks-powered a {
+        color: #0f6e56;
+        text-decoration: none;
+        font-weight: 500;
+      }
+
+      /* STT status bar */
+      #iks-stt-bar {
+        display: none;
+        background: #f0fdf7;
+        border-top: 1px solid #9fe1cb;
+        padding: 6px 14px;
+        font-size: 12px;
+        color: #0f6e56;
+        flex-shrink: 0;
+        align-items: center;
+        gap: 8px;
+        font-style: italic;
+      }
+      #iks-stt-bar.show {
+        display: flex;
+      }
+
+      @media (max-width: 440px) {
+        #iks-window {
+          bottom: 90px;
+          right: 12px;
+          left: 12px;
+          width: auto;
+        }
+        #iks-fab {
+          bottom: 20px;
+          right: 16px;
+        }
+      }
+    </style>
+
+    <!-- FAB -->
+    <button
+      id="iks-fab"
+      onclick="iksToggle()"
+      aria-label="Open IKS Health AI Chat"
+    >
+      <svg
+        id="iks-icon-chat"
+        width="26"
+        height="26"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="white"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+        />
+      </svg>
+      <svg
+        id="iks-icon-close"
+        style="display: none"
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="white"
+        stroke-width="2.5"
+        stroke-linecap="round"
+      >
+        <line x1="18" y1="6" x2="6" y2="18" />
+        <line x1="6" y1="6" x2="18" y2="18" />
+      </svg>
+    </button>
+
+    <!-- Chat Window -->
+    <div id="iks-window">
+      <!-- Voice Mode Overlay -->
+      <div id="iks-voice-overlay">
+        <button class="iks-voice-close" onclick="iksCloseVoiceMode()">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+          >
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+        <div class="iks-voice-rings">
+          <div class="iks-ring r1" id="vring1"></div>
+          <div class="iks-ring r2" id="vring2"></div>
+          <div class="iks-ring r3" id="vring3"></div>
+          <button
+            class="iks-voice-mic-btn"
+            id="iks-big-mic"
+            onclick="iksBigMicToggle()"
+          >
+            <svg
+              id="big-mic-icon"
+              width="28"
+              height="28"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#0F6E56"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              <line x1="12" y1="19" x2="12" y2="23" />
+              <line x1="8" y1="23" x2="16" y2="23" />
+            </svg>
+          </button>
+        </div>
+        <div class="iks-waveform" id="iks-waveform">
+          <div class="iks-wave-bar" id="wb1"></div>
+          <div class="iks-wave-bar" id="wb2"></div>
+          <div class="iks-wave-bar" id="wb3"></div>
+          <div class="iks-wave-bar" id="wb4"></div>
+          <div class="iks-wave-bar" id="wb5"></div>
+          <div class="iks-wave-bar" id="wb6"></div>
+          <div class="iks-wave-bar" id="wb7"></div>
+        </div>
+        <div class="iks-voice-label" id="iks-voice-label">Tap mic to speak</div>
+        <div class="iks-voice-sublabel" id="iks-voice-sublabel">
+          Ask anything about IKS Health
+        </div>
+      </div>
+
+      <!-- Header -->
+      <div class="iks-header">
+        <div class="iks-header-avatar">
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="white"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+            />
+          </svg>
+        </div>
+        <div class="iks-header-info">
+          <h3>IKS Health Assistant</h3>
+          <p><span class="iks-dot"></span>AI Agent · Powered by Groq</p>
+        </div>
+        <div class="iks-header-actions">
+          <!-- TTS auto-speak toggle -->
+          <button
+            class="iks-hdr-btn"
+            id="iks-tts-toggle"
+            onclick="iksToggleTTS()"
+            title="Auto-speak responses"
+          >
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            </svg>
+          </button>
+          <!-- Voice mode button -->
+          <button
+            class="iks-hdr-btn"
+            onclick="iksOpenVoiceMode()"
+            title="Voice mode"
+          >
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              <line x1="12" y1="19" x2="12" y2="23" />
+              <line x1="8" y1="23" x2="16" y2="23" />
+            </svg>
+          </button>
+          <!-- Clear chat -->
+          <button
+            class="iks-hdr-btn"
+            onclick="iksClearChat()"
+            title="Clear chat"
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+              <path d="M10 11v6" />
+              <path d="M14 11v6" />
+              <path d="M9 6V4h6v2" />
+            </svg>
+          </button>
+          <!-- Close -->
+          <button class="iks-hdr-btn" onclick="iksToggle()" title="Close">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- STT status bar -->
+      <div id="iks-stt-bar">
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+        </svg>
+        <span id="iks-stt-text">Listening...</span>
+      </div>
+
+      <!-- Messages -->
+      <div class="iks-messages" id="iks-msgs"></div>
+
+      <!-- Chips -->
+      <div class="iks-chips" id="iks-chips">
+        <button class="iks-chip" onclick="iksSend(this.textContent)">
+          What does IKS Health do?
+        </button>
+        <button class="iks-chip" onclick="iksSend(this.textContent)">
+          Who is the CEO?
+        </button>
+        <button class="iks-chip" onclick="iksSend(this.textContent)">
+          Revenue Cycle Management
+        </button>
+        <button class="iks-chip" onclick="iksSend(this.textContent)">
+          Awards & Recognition
+        </button>
+        <button class="iks-chip" onclick="iksSend(this.textContent)">
+          Contact IKS Health
+        </button>
+      </div>
+
+      <!-- Input -->
+      <div class="iks-input-area">
+        <button
+          class="iks-input-btn"
+          id="iks-mic-btn"
+          onclick="iksMicToggle()"
+          title="Speech to text"
+          aria-label="Voice input"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+            <line x1="12" y1="19" x2="12" y2="23" />
+            <line x1="8" y1="23" x2="16" y2="23" />
+          </svg>
+        </button>
+        <textarea
+          id="iks-input"
+          placeholder="Ask anything about IKS Health..."
+          rows="1"
+          onkeydown="iksKey(event)"
+        ></textarea>
+        <button id="iks-send" onclick="iksSend()" aria-label="Send">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="white"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <line x1="22" y1="2" x2="11" y2="13" />
+            <polygon points="22 2 15 22 11 13 2 9 22 2" />
+          </svg>
+        </button>
+      </div>
+      <div class="iks-powered">
+        Powered by
+        <a href="https://ikshealth.com" target="_blank">IKS Health</a> AI
+        &middot; llama-3.3-70b via Groq
+      </div>
+    </div>
+
+    <script>
+      // ============================================================
+      // CONFIGURATION
+      // ============================================================
+      var IKS_WEBHOOK =
+        "https://aiagentsystem.app.n8n.cloud/webhook/iks-health-agent";
+
+      // ============================================================
+      // STATE
+      // ============================================================
+      var iksOpen = false;
+      var iksWaiting = false;
+      var iksHistory = [];
+      var iksSessionId = "sess_" + Math.random().toString(36).substr(2, 9);
+      var iksAutoTTS = false;
+      var iksListening = false;
+      var iksRecognition = null;
+      var iksBigMicListening = false;
+      var iksBigRecognition = null;
+      var iksCurrentUtterance = null;
+      var iksSpeaking = false;
+      var iksVoices = [];
+
+      // ============================================================
+      // TTS — Text to Speech
+      // ============================================================
+      function iksLoadVoices() {
+        if (window.speechSynthesis) {
+          iksVoices = speechSynthesis.getVoices();
+        }
+      }
+      if (window.speechSynthesis) {
+        iksLoadVoices();
+        speechSynthesis.onvoiceschanged = iksLoadVoices;
+      }
+
+      function iksSpeak(text, btn) {
+        if (!window.speechSynthesis) return;
+        // Stop any current speech
+        speechSynthesis.cancel();
+        if (
+          iksSpeaking &&
+          iksCurrentUtterance &&
+          iksCurrentUtterance._btn === btn
+        ) {
+          iksSpeaking = false;
+          if (btn) btn.classList.remove("speaking");
+          return;
+        }
+        // Clean text — remove HTML tags
+        var clean = text
+          .replace(/<[^>]*>/g, "")
+          .replace(/&amp;/g, "&")
+          .replace(/&lt;/g, "<")
+          .replace(/&gt;/g, ">")
+          .trim();
+        var utter = new SpeechSynthesisUtterance(clean);
+        utter.rate = 1.0;
+        utter.pitch = 1.0;
+        utter.volume = 1.0;
+        // Prefer a good English voice
+        var preferred =
+          iksVoices.find(function (v) {
+            return (
+              v.lang.startsWith("en") &&
+              (v.name.includes("Google") ||
+                v.name.includes("Natural") ||
+                v.name.includes("Neural"))
+            );
+          }) ||
+          iksVoices.find(function (v) {
+            return v.lang.startsWith("en");
+          });
+        if (preferred) utter.voice = preferred;
+        utter._btn = btn;
+        iksCurrentUtterance = utter;
+        iksSpeaking = true;
+        if (btn) btn.classList.add("speaking");
+        utter.onend = function () {
+          iksSpeaking = false;
+          if (btn) btn.classList.remove("speaking");
+          iksCurrentUtterance = null;
+        };
+        utter.onerror = function () {
+          iksSpeaking = false;
+          if (btn) btn.classList.remove("speaking");
+          iksCurrentUtterance = null;
+        };
+        speechSynthesis.speak(utter);
+      }
+
+      function iksToggleTTS() {
+        iksAutoTTS = !iksAutoTTS;
+        var btn = document.getElementById("iks-tts-toggle");
+        if (iksAutoTTS) {
+          btn.classList.add("active-tts");
+          btn.title = "Auto-speak ON — click to turn off";
+          btn.style.background = "rgba(255,255,255,0.35)";
+        } else {
+          btn.classList.remove("active-tts");
+          btn.title = "Auto-speak responses";
+          btn.style.background = "";
+          if (window.speechSynthesis) speechSynthesis.cancel();
+        }
+      }
+
+      // ============================================================
+      // STT — Speech to Text (inline mic button)
+      // ============================================================
+      function iksMicToggle() {
+        var SpeechRec =
+          window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          alert(
+            "Voice input is not supported in this browser. Please use Chrome or Edge.",
+          );
+          return;
+        }
+        if (iksListening) {
+          iksStopMic();
+          return;
+        }
+        iksRecognition = new SpeechRec();
+        iksRecognition.lang = "en-US";
+        iksRecognition.interimResults = true;
+        iksRecognition.continuous = false;
+        iksRecognition.onstart = function () {
+          iksListening = true;
+          document.getElementById("iks-mic-btn").classList.add("mic-active");
+          document.getElementById("iks-stt-bar").classList.add("show");
+          document.getElementById("iks-stt-text").textContent =
+            "Listening... speak now";
+          document.getElementById("iks-input").placeholder = "Listening...";
+        };
+        iksRecognition.onresult = function (e) {
+          var transcript = Array.from(e.results)
+            .map(function (r) {
+              return r[0].transcript;
+            })
+            .join("");
+          document.getElementById("iks-input").value = transcript;
+          document.getElementById("iks-stt-text").textContent = transcript;
+          if (e.results[e.results.length - 1].isFinal) {
+            iksStopMic();
+            iksSend();
+          }
+        };
+        iksRecognition.onerror = function (e) {
+          document.getElementById("iks-stt-text").textContent =
+            "Error: " + e.error + ". Try again.";
+          setTimeout(iksStopMic, 1500);
+        };
+        iksRecognition.onend = function () {
+          iksStopMic();
+        };
+        iksRecognition.start();
+      }
+
+      function iksStopMic() {
+        iksListening = false;
+        if (iksRecognition) {
+          try {
+            iksRecognition.stop();
+          } catch (e) {}
+        }
+        document.getElementById("iks-mic-btn").classList.remove("mic-active");
+        document.getElementById("iks-stt-bar").classList.remove("show");
+        document.getElementById("iks-input").placeholder =
+          "Ask anything about IKS Health...";
+      }
+
+      // ============================================================
+      // VOICE MODE (full screen)
+      // ============================================================
+      function iksOpenVoiceMode() {
+        document.getElementById("iks-voice-overlay").classList.add("show");
+      }
+      function iksCloseVoiceMode() {
+        document.getElementById("iks-voice-overlay").classList.remove("show");
+        if (iksBigMicListening) iksStopBigMic();
+      }
+
+      function iksBigMicToggle() {
+        var SpeechRec =
+          window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          document.getElementById("iks-voice-sublabel").textContent =
+            "Not supported in this browser. Use Chrome.";
+          return;
+        }
+        if (iksBigMicListening) {
+          iksStopBigMic();
+          return;
+        }
+        iksBigRecognition = new SpeechRec();
+        iksBigRecognition.lang = "en-US";
+        iksBigRecognition.interimResults = true;
+        iksBigRecognition.onstart = function () {
+          iksBigMicListening = true;
+          document.getElementById("iks-big-mic").classList.add("recording");
+          document.getElementById("iks-voice-label").textContent =
+            "Listening...";
+          document.getElementById("iks-voice-sublabel").textContent = "";
+          document.querySelectorAll(".iks-wave-bar").forEach(function (b) {
+            b.classList.add("anim");
+          });
+          document.querySelectorAll(".iks-ring").forEach(function (r) {
+            r.classList.add("pulse");
+          });
+        };
+        iksBigRecognition.onresult = function (e) {
+          var transcript = Array.from(e.results)
+            .map(function (r) {
+              return r[0].transcript;
+            })
+            .join("");
+          document.getElementById("iks-voice-sublabel").textContent =
+            transcript;
+          if (e.results[e.results.length - 1].isFinal) {
+            iksStopBigMic();
+            document.getElementById("iks-voice-label").textContent =
+              "Processing...";
+            iksCloseVoiceMode();
+            iksSend(transcript);
+          }
+        };
+        iksBigRecognition.onerror = function (e) {
+          document.getElementById("iks-voice-sublabel").textContent =
+            "Error: " + e.error;
+          setTimeout(iksStopBigMic, 1500);
+        };
+        iksBigRecognition.onend = function () {
+          iksStopBigMic();
+        };
+        iksBigRecognition.start();
+      }
+
+      function iksStopBigMic() {
+        iksBigMicListening = false;
+        if (iksBigRecognition) {
+          try {
+            iksBigRecognition.stop();
+          } catch (e) {}
+        }
+        document.getElementById("iks-big-mic").classList.remove("recording");
+        document.getElementById("iks-voice-label").textContent =
+          "Tap mic to speak";
+        document.querySelectorAll(".iks-wave-bar").forEach(function (b) {
+          b.classList.remove("anim");
+        });
+        document.querySelectorAll(".iks-ring").forEach(function (r) {
+          r.classList.remove("pulse");
+        });
+      }
+
+      // ============================================================
+      // TOGGLE CHAT WINDOW
+      // ============================================================
+      function iksToggle() {
+        iksOpen = !iksOpen;
+        document
+          .getElementById("iks-window")
+          [
+            iksOpen ? "classList" : "classList"
+          ][iksOpen ? "add" : "remove"]("open");
+        document.getElementById("iks-window").classList.toggle("open", iksOpen);
+        document.getElementById("iks-icon-chat").style.display = iksOpen
+          ? "none"
+          : "block";
+        document.getElementById("iks-icon-close").style.display = iksOpen
+          ? "block"
+          : "none";
+        if (iksOpen)
+          setTimeout(function () {
+            document.getElementById("iks-input").focus();
+          }, 300);
+        else {
+          if (window.speechSynthesis) speechSynthesis.cancel();
+          iksStopMic();
+        }
+      }
+
+      // ============================================================
+      // CLEAR CHAT
+      // ============================================================
+      function iksClearChat() {
+        document.getElementById("iks-msgs").innerHTML = "";
+        iksHistory = [];
+        document.getElementById("iks-chips").style.display = "flex";
+        iksAddMsg(
+          "bot",
+          "Chat cleared! How can I help you with **IKS Health** today?",
+        );
+      }
+
+      // ============================================================
+      // RICH TEXT FORMATTER
+      // ============================================================
+      function iksFormat(text) {
+        var s = text
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+        s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+        s = s.replace(/\*([^*]+)\*/g, "<strong>$1</strong>");
+        s = s.replace(
+          /(https?:\/\/[^\s<>"{}|\\^`\[\]]+)/g,
+          '<a href="$1" target="_blank" rel="noopener">$1</a>',
+        );
+        s = s.replace(
+          /(?<![">])(ikshealth\.com(?:\/[^\s<>"{}|\\^`\[\]]*)?)/g,
+          '<a href="https://$1" target="_blank" rel="noopener">$1</a>',
+        );
+        s = s.replace(/^[-•]\s+(.+)$/gm, "<li>$1</li>");
+        s = s.replace(/^(\d+)\.\s+(.+)$/gm, "<li>$2</li>");
+        var parts = s.split(/\n\n+/);
+        if (parts.length > 1) {
+          s = parts
+            .map(function (p) {
+              p = p.trim();
+              if (!p) return "";
+              if (p.startsWith("<li>")) return "<ul>" + p + "</ul>";
+              return "<p>" + p.replace(/\n/g, "<br>") + "</p>";
+            })
+            .filter(Boolean)
+            .join("");
+        } else {
+          s = s.replace(/\n/g, "<br>");
+        }
+        return s;
+      }
+
+      // ============================================================
+      // ADD MESSAGE
+      // ============================================================
+      function iksTime() {
+        return new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      }
+
+      function iksAddMsg(role, text) {
+        var msgs = document.getElementById("iks-msgs");
+        var div = document.createElement("div");
+        div.className = "iks-msg " + role;
+        var av = document.createElement("div");
+        av.className = "iks-avatar " + (role === "bot" ? "bot" : "usr");
+        av.textContent = role === "bot" ? "IKS" : "You";
+        var wrap = document.createElement("div");
+        wrap.className = "iks-wrap";
+        var bubble = document.createElement("div");
+        bubble.className = "iks-bubble";
+        if (role === "bot") {
+          bubble.innerHTML = iksFormat(text);
+        } else {
+          bubble.textContent = text;
+        }
+        var actionsDiv = document.createElement("div");
+        actionsDiv.className = "iks-msg-actions";
+        var timeEl = document.createElement("span");
+        timeEl.className = "iks-time";
+        timeEl.textContent = iksTime();
+        actionsDiv.appendChild(timeEl);
+        // Add speak button on bot messages
+        if (role === "bot") {
+          var speakBtn = document.createElement("button");
+          speakBtn.className = "iks-speak-btn";
+          speakBtn.title = "Read aloud";
+          speakBtn.innerHTML =
+            '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
+          var capturedText = text;
+          speakBtn.onclick = function () {
+            iksSpeak(capturedText, speakBtn);
+          };
+          actionsDiv.appendChild(speakBtn);
+        }
+        wrap.appendChild(bubble);
+        wrap.appendChild(actionsDiv);
+        div.appendChild(av);
+        div.appendChild(wrap);
+        msgs.appendChild(div);
+        msgs.scrollTop = msgs.scrollHeight;
+        iksHistory.push({
+          role: role === "bot" ? "assistant" : "user",
+          content: text,
+        });
+        if (iksHistory.length > 16) iksHistory = iksHistory.slice(-16);
+        // Auto TTS
+        if (role === "bot" && iksAutoTTS) {
+          setTimeout(function () {
+            iksSpeak(text, null);
+          }, 300);
+        }
+      }
+
+      function iksShowTyping() {
+        var msgs = document.getElementById("iks-msgs");
+        var div = document.createElement("div");
+        div.className = "iks-msg bot";
+        div.id = "iks-typing";
+        var av = document.createElement("div");
+        av.className = "iks-avatar bot";
+        av.textContent = "IKS";
+        var t = document.createElement("div");
+        t.className = "iks-typing";
+        t.innerHTML = "<span></span><span></span><span></span>";
+        div.appendChild(av);
+        div.appendChild(t);
+        msgs.appendChild(div);
+        msgs.scrollTop = msgs.scrollHeight;
+      }
+      function iksRemoveTyping() {
+        var t = document.getElementById("iks-typing");
+        if (t) t.remove();
+      }
+
+      // ============================================================
+      // SEND MESSAGE
+      // ============================================================
+      async function iksSend(txt) {
+        var input = document.getElementById("iks-input");
+        var text = (txt || input.value).trim();
+        if (!text || iksWaiting) return;
+        input.value = "";
+        input.style.height = "auto";
+        iksWaiting = true;
+        document.getElementById("iks-send").disabled = true;
+        document.getElementById("iks-chips").style.display = "none";
+        iksAddMsg("user", text);
+        setTimeout(iksShowTyping, 300);
+        try {
+          var res = await fetch(IKS_WEBHOOK, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              message: text,
+              sessionId: iksSessionId,
+              history: iksHistory.slice(-10),
+            }),
+          });
+          var data = await res.json();
+          iksRemoveTyping();
+          iksAddMsg(
+            "bot",
+            data.reply ||
+              data.message ||
+              "Sorry, I could not get a response. Please try again.",
+          );
+        } catch (e) {
+          iksRemoveTyping();
+          iksAddMsg(
+            "bot",
+            "Connection error. Please check your internet and try again, or visit ikshealth.com/contact-us",
+          );
+          console.error("IKS Agent error:", e);
+        }
+        iksWaiting = false;
+        document.getElementById("iks-send").disabled = false;
+        document.getElementById("iks-input").focus();
+      }
+
+      function iksKey(e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          iksSend();
+        }
+      }
+
+      document
+        .getElementById("iks-input")
+        .addEventListener("input", function () {
+          this.style.height = "auto";
+          this.style.height = Math.min(this.scrollHeight, 110) + "px";
+        });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && iksOpen) iksToggle();
+      });
+
+      // Welcome
+      iksAddMsg(
+        "bot",
+        "Hello! 👋 I'm the **IKS Health AI Assistant**.\n\nI can answer *any* question about IKS Health or healthcare. You can also use the 🎤 mic button to speak your question!\n\nVisit us at ikshealth.com or ask me anything below!",
+      );
+    </script>
+  </body>
+</html>
